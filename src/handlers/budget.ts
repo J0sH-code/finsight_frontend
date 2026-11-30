@@ -1,18 +1,15 @@
-import type { Budget, Transaction } from '../types';
+import type { Budget, NewBudgetPayload } from '../types';
+import { api } from './api';
 
-export const createBudget = (raw: Omit<Budget, 'id' | 'spent' | 'onTrackStatus'>, expenses: Transaction[]): Budget => {
-  const previousSpent = expenses
-    .filter((expense) => expense.category.toLowerCase() === raw.category.toLowerCase())
-    .reduce((acc, curr) => acc + Math.abs(curr.amount), 0);
-
-  return {
-    ...raw,
-    id: `b-${raw.category.toLowerCase()}-${Date.now()}`,
-    spent: previousSpent,
-    onTrackStatus: previousSpent / raw.limit >= 0.85 ? 'At Risk' : 'On Track',
-  };
+/**
+ * Creates (or updates, if one already exists for that category/month) the
+ * monthly budget for a category. Returns the display Budget computed by the
+ * backend (limit/spent/status/note).
+ */
+export const createBudget = (payload: NewBudgetPayload): Promise<Budget> => {
+  return api<Budget>('/budget/new', { method: 'POST', body: payload });
 };
 
-export const deleteBudget = (id: string, budgets: Budget[]) => {
-  return budgets.filter((budget) => budget.id !== id);
+export const deleteBudget = (userId: string, budgetId: string): Promise<void> => {
+  return api<void>(`/budget/${budgetId}/user/${userId}`, { method: 'DELETE' });
 };

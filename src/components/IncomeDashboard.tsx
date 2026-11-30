@@ -31,12 +31,12 @@ export default function IncomeDashboard({ incomes, onAddIncome, onDeleteIncome }
   const [currentPage, setCurrentPage] = useState(1);
   const [showAddForm, setShowAddForm] = useState(false);
 
-  // New Income form state
+  // New Income form state (date in yyyy-MM-dd for the backend payload)
   const [newSource, setNewSource] = useState("");
   const [newAmount, setNewAmount] = useState("");
   const [newCategory, setNewCategory] = useState("Salary");
   const [newType, setNewType] = useState("Direct Deposit");
-  const [newDate, setNewDate] = useState("Oct 26, 2023");
+  const [newDate, setNewDate] = useState(() => new Date().toISOString().slice(0, 10));
 
   const categories = ["All", "Salary", "Freelance", "Investment", "Gift", "Business"];
 
@@ -182,7 +182,7 @@ export default function IncomeDashboard({ incomes, onAddIncome, onDeleteIncome }
             <div>
               <label className="block text-xs font-bold text-[#847469] uppercase mb-1">Receipt Date</label>
               <input 
-                type="text" 
+                type="date" 
                 value={newDate} 
                 onChange={(e) => setNewDate(e.target.value)}
                 className="w-full bg-white border border-[#d6c3b6] rounded-lg px-3 py-2 text-sm text-[#1e1c10] focus:ring-1 focus:ring-[#804e22] outline-hidden"

@@ -1,16 +1,18 @@
 import React, { useState } from 'react';
-import { Search, Bell, Menu, X } from 'lucide-react';
+import { Search, Bell, Menu, X, LogOut } from 'lucide-react';
 
 interface HeaderProps {
   title: string;
   onSearchChange?: (val: string) => void;
   searchPlaceholder?: string;
+  onLogout?: () => void;
 }
 
 export default function Header({ 
   title, 
   onSearchChange, 
-  searchPlaceholder = "Search transactions, budgets or insights..." 
+  searchPlaceholder = "Search transactions, budgets or insights...",
+  onLogout
 }: HeaderProps) {
   const [searchValue, setSearchValue] = useState("");
   const [showNotifications, setShowNotifications] = useState(false);
@@ -102,6 +104,15 @@ export default function Header({
             <span className="text-xs font-bold block text-[#1e1c10] leading-tight">Alex Jensen</span>
             <span className="text-[10px] text-[#847469] block font-medium">Premium Tier</span>
           </div>
+          {onLogout && (
+            <button 
+              onClick={onLogout}
+              title="Sign out"
+              className="p-2 hover:bg-[#faf3e0] text-[#847469] hover:text-[#ba1a1a] rounded-full transition-colors cursor-pointer outline-hidden"
+            >
+              <LogOut className="w-4.5 h-4.5" />
+            </button>
+          )}
         </div>
       </div>
     </header>

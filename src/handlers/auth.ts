@@ -1,62 +1,50 @@
-import type { User } from '../types';
+import type { LoginPayload, SignUpPayload, User } from '../types';
+import { api, clearToken, getToken } from './api';
 
+/**
+ * Restores the session on app boot. Returns the user when a valid token
+ * exists, otherwise null (and clears any stale token).
+ */
 export const getAuthenticatedUser = async (): Promise<User | null> => {
+  if (!getToken()) {
+    return null;
+  }
+
   try {
-    const response = await fetch('/api/auth/me', {
-      credentials: 'include',
-    });
-
-    if (!response.ok) {
-      return null;
-    }
-
-    return await response.json();
-  } catch (error) {
-    console.error('Failed to fetch authenticated user', error);
+    return await api<User>('/auth/me');
+  } catch {
+    clearToken();
     return null;
   }
 };
 
-export const authRequest = async <T = any>(endpoint: string, init: RequestInit = {}): Promise<T | null> => {
-  try {
-    const response = await fetch(`/api/auth${endpoint}`, {
-      credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(init.headers as Record<string, string>),
-      },
-      ...init,
-    });
+interface AuthEnvelopeResult {
+  user: User;
+  token: string;
+}
 
-    if (!response.ok) {
-      console.warn(`Auth request failed: ${response.status} ${response.statusText}`);
-      return null;
-    }
+/**
+ * Shared flow for login/signup: the backend envelope's token is stored by
+ * the api helper; this returns the user record for app state.
+ */
+const authenticate = async (
+  path: string,
+  payload: LoginPayload | SignUpPayload,
+): Promise<AuthEnvelopeResult> => {
+  const user = await api<User>(path, { method: 'POST', body: payload });
 
-    return await response.json();
-  } catch (error) {
-    console.error('Auth request error', error);
-    return null;
+  if (!getToken()) {
+    throw new Error('Authentication succeeded but no token was returned');
   }
+  return { user, token: getToken()! };
 };
 
-export const loginUser = async (email: string, password: string) => {
-  return authRequest<{ user: User; token?: string }>('/login', {
-    method: 'POST',
-    body: JSON.stringify({ email, password }),
-  });
-};
+export const loginUser = (payload: LoginPayload) =>
+  authenticate('/auth/login', payload);
 
-export const signUpUser = async (payload: {
-  email: string;
-  password: string;
-  name: string;
-  role: string;
-  avatarUrl: string;
-  startingWealth: number;
-}) => {
-  return authRequest<{ user: User; token?: string }>('/signup', {
-    method: 'POST',
-    body: JSON.stringify(payload),
-  });
+export const signUpUser = (payload: SignUpPayload) =>
+  authenticate('/auth/signup', payload);
+
+export const logoutUser = () => {
+  clearToken();
 };

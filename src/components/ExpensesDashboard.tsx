@@ -28,12 +28,12 @@ export default function ExpensesDashboard({ expenses, onAddExpense, onDeleteExpe
   const [currentPage, setCurrentPage] = useState(1);
   const [showAddForm, setShowAddForm] = useState(false);
 
-  // New Expense form state
+  // New Expense form state (date in yyyy-MM-dd for the backend payload)
   const [newSource, setNewSource] = useState("");
   const [newAmount, setNewAmount] = useState("");
   const [newCategory, setNewCategory] = useState("Food");
   const [newType, setNewType] = useState("Groceries");
-  const [newDate, setNewDate] = useState("Oct 26, 2023");
+  const [newDate, setNewDate] = useState(() => new Date().toISOString().slice(0, 10));
 
   const categories = ["All", "Food", "Housing", "Entertainment", "Shopping", "Transportation"];
 
@@ -156,7 +156,7 @@ export default function ExpensesDashboard({ expenses, onAddExpense, onDeleteExpe
             <div>
               <label className="block text-xs font-bold text-[#847469] uppercase mb-1">Receipt Date</label>
               <input 
-                type="text" 
+                type="date" 
                 value={newDate} 
                 onChange={(e) => setNewDate(e.target.value)}
                 className="w-full bg-white border border-[#d6c3b6] rounded-lg px-3 py-2 text-sm text-[#1e1c10] focus:ring-1 focus:ring-[#834c36] outline-hidden"
