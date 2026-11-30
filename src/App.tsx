@@ -183,7 +183,7 @@ export default function App() {
 
     try {
       await addIncome(payload);
-      const fresh = await refreshTransactions(currentUser, getCategoryName);
+      const fresh = await refreshTransactions(currentUser);
       if (fresh) {
         setIncomes(fresh.incomes);
         setExpenses(fresh.expenses);
@@ -201,7 +201,7 @@ export default function App() {
     if (!currentUser) return;
     try {
       await deleteIncome(currentUser.id, id);
-      const fresh = await refreshTransactions(currentUser, getCategoryName);
+      const fresh = await refreshTransactions(currentUser);
       if (fresh) {
         setIncomes(fresh.incomes);
         setExpenses(fresh.expenses);
@@ -234,7 +234,7 @@ export default function App() {
 
     try {
       await addExpense(payload);
-      const fresh = await refreshTransactions(currentUser, getCategoryName);
+      const fresh = await refreshTransactions(currentUser);
       if (fresh) {
         setIncomes(fresh.incomes);
         setExpenses(fresh.expenses);
@@ -252,7 +252,7 @@ export default function App() {
     if (!currentUser) return;
     try {
       await deleteExpense(currentUser.id, id);
-      const fresh = await refreshTransactions(currentUser, getCategoryName);
+      const fresh = await refreshTransactions(currentUser);
       if (fresh) {
         setIncomes(fresh.incomes);
         setExpenses(fresh.expenses);

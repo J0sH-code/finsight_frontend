@@ -11,44 +11,6 @@ export interface AppDataPayload {
   // AI chat/insights remain mock-fed; excluded from backend loading for now.
 }
 
-/**
- * The list endpoints currently return raw JPA entities (Income/Expense)
- * rather than TransactionResponse DTOs. These converters normalize them to
- * the frontend Transaction shape. (Sign convention: income positive,
- * expense negative — matching TransactionResponse.)
- */
-type NameFor = (categoryId: string) => string;
-
-const statusForDate = (date: string | null | undefined): 'Completed' | 'Pending' => {
-  if (!date) return 'Completed';
-  const parsed = new Date(date);
-  return Number.isNaN(parsed.getTime())
-    ? 'Completed'
-    : parsed.getTime() > Date.now()
-      ? 'Pending'
-      : 'Completed';
-};
-
-export const convertRawIncome = (raw: Record<string, unknown>, nameFor: NameFor): Transaction => ({
-  id: String(raw.id),
-  source: String(raw.title ?? 'Income'),
-  date: String(raw.date ?? '').slice(0, 10),
-  category: nameFor(String(raw.categoryId ?? '')),
-  type: raw.note && String(raw.note).trim() ? String(raw.note) : 'Automated',
-  amount: Number(raw.amount ?? 0),
-  status: statusForDate(raw.date as string),
-});
-
-export const convertRawExpense = (raw: Record<string, unknown>, nameFor: NameFor): Transaction => ({
-  id: String(raw.id),
-  source: String(raw.title ?? 'Expense'),
-  date: String(raw.date ?? '').slice(0, 10),
-  category: nameFor(String(raw.categoryId ?? '')),
-  type: raw.note && String(raw.note).trim() ? String(raw.note) : 'General',
-  amount: -Math.abs(Number(raw.amount ?? 0)),
-  status: statusForDate(raw.date as string),
-});
-
 const currentMonthParams = () => {
   const now = new Date();
   return { month: now.getMonth() + 1, year: now.getFullYear() }; // backend expects 1-12
@@ -63,13 +25,10 @@ export const fetchAppData = async (user: User): Promise<AppDataPayload | null> =
   const { month, year } = currentMonthParams();
 
   try {
-    const categories = await api<Category[]>(`/category/user/${user.id}`);
-    const nameFor: NameFor = (categoryId) =>
-      categories.find((c) => c.id === categoryId)?.name ?? 'Uncategorized';
-
-    const [rawIncomes, rawExpenses, budgets, assetHistory] = await Promise.all([
-      api<Record<string, unknown>[]>(`/income/${user.id}`),
-      api<Record<string, unknown>[]>(`/expense/${user.id}?month=${month}&year=${year}`),
+    const [categories, incomes, expenses, budgets, assetHistory] = await Promise.all([
+      api<Category[]>(`/category/user/${user.id}`),
+      api<Transaction[]>(`/income/${user.id}`),
+      api<Transaction[]>(`/expense/${user.id}?month=${month}&year=${year}`),
       api<Budget[]>(`/budget/${user.id}`),
       api<AssetHistory[]>(`/assets/history/${user.id}`),
     ]);
@@ -77,8 +36,8 @@ export const fetchAppData = async (user: User): Promise<AppDataPayload | null> =
     return {
       user,
       categories,
-      incomes: rawIncomes.map((raw) => convertRawIncome(raw, nameFor)),
-      expenses: rawExpenses.map((raw) => convertRawExpense(raw, nameFor)),
+      incomes,
+      expenses,
       budgets,
       assetHistory,
     };
@@ -95,25 +54,23 @@ export interface RefreshedTransactions {
 }
 
 /**
- * Re-fetches transactions + budgets after a mutation, converting raw
- * entities with the caller's category-name resolver (App state).
+ * Re-fetches transactions + budgets after a mutation.
  */
 export const refreshTransactions = async (
   user: User,
-  nameFor: NameFor,
 ): Promise<RefreshedTransactions | null> => {
   const { month, year } = currentMonthParams();
 
   try {
-    const [rawIncomes, rawExpenses, budgets] = await Promise.all([
-      api<Record<string, unknown>[]>(`/income/${user.id}`),
-      api<Record<string, unknown>[]>(`/expense/${user.id}?month=${month}&year=${year}`),
+    const [incomes, expenses, budgets] = await Promise.all([
+      api<Transaction[]>(`/income/${user.id}`),
+      api<Transaction[]>(`/expense/${user.id}?month=${month}&year=${year}`),
       api<Budget[]>(`/budget/${user.id}`),
     ]);
 
     return {
-      incomes: rawIncomes.map((raw) => convertRawIncome(raw, nameFor)),
-      expenses: rawExpenses.map((raw) => convertRawExpense(raw, nameFor)),
+      incomes,
+      expenses,
       budgets,
     };
   } catch (error) {
